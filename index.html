@@ -532,8 +532,7 @@ const CONFIG = {
   whatsapp: "201100984141",           // ← رقم الرد بصيغة دولية بدون +
   replyMessage: "وصلني الهدية",      // ← الرسالة الجاهزة اللي بتتبعتله لما تدوس «ابعت ردك»
   replyAltUrl: "",                    // ← مكان جاهز لطريقة تانية. لو مليته بيظهر زرار تالت
-  endpointUrl: "https://script.google.com/macros/s/AKfycbyfRvmhSSBFuNzEIF1JZ4kW4p5C7kmrn_0kAhacVsZFmgGZWxwH7zWh8uwSyNrDZGVpfA/exec",   // ← لينك Google Apps Script Web App (نفس اللينك اللي في اللوحة)
-  adminCode: "2468"                   // ← كود لوحة التحكم (تتفتح بـ ?admin=1 أو ضغطة طويلة على اللوجو)
+  endpointUrl: "https://script.google.com/macros/s/AKfycbyfRvmhSSBFuNzEIF1JZ4kW4p5C7kmrn_0kAhacVsZFmgGZWxwH7zWh8uwSyNrDZGVpfA/exec"   // ← لينك Google Apps Script Web App (نفس اللينك اللي في اللوحة)
 };
 
 /* ============================================================
@@ -995,7 +994,7 @@ $('#envClose').addEventListener('click', closeEnvelope);
         // لو المتصفح منع قراءة الرد، نتأكد إن الرد وصل فعلًا (بمفتاح الردود لو محفوظ على الجهاز ده)
         try{
           let kk = '';
-          try{ kk = localStorage.getItem('3ashik_reply_key') || ''; }catch(e){}
+          try{ kk = window.__adminCode || sessionStorage.getItem('3ashik:adm:code') || ''; }catch(e){}
           if(kk){
             const g = await fetch(CONFIG.endpointUrl, {method:'POST', cache:'no-store',
               headers:{'Content-Type':'text/plain;charset=utf-8'},
@@ -1112,7 +1111,8 @@ if(new URLSearchParams(location.search).has('demo')){
   const DRAFT_KEY = '3ashik:draft:v1';
   const GH_KEY    = '3ashik:gh:v1';
   const ADM_KEY   = '3ashik:adm:ok';
-  const CODE = String(CONFIG.adminCode || '2468');
+  const ADM_CODE_KEY = '3ashik:adm:code';
+  let adminCode = '';
   const qs = new URLSearchParams(location.search);
   let draft = null, open = false, unlocked = false, busy = false;
   let gh = {owner:'', repo:'', branch:'main', dir:'', token:''};
@@ -1181,7 +1181,7 @@ if(new URLSearchParams(location.search).has('demo')){
         <p>اكتب كود لوحة التحكم</p>
         <input class="adm-code" id="admCode" type="password" inputmode="numeric" autocomplete="off" placeholder="••••">
         <button class="adm-b" data-act="gate">دخول</button>
-        <div class="adm-note">الكود موجود في أول الملف: adminCode</div>
+        <div class="adm-note">الكود بيتأكد منه السيرفر قبل ما الردود تظهر.</div>
       </div>
     </div>
     <div id="admBody" style="display:none">
@@ -1226,9 +1226,6 @@ if(new URLSearchParams(location.search).has('demo')){
       <div id="admInbox" style="display:none">
         <div class="adm-sec">
           <div class="adm-h">الردود الواصلة</div>
-          <label class="adm-l">مفتاح الردود<input id="admKey" type="password" autocomplete="off" placeholder="الصق المفتاح هنا"></label>
-          <button class="adm-b adm-b2" data-act="savekey">حفظ المفتاح على الجهاز ده</button>
-          <div class="adm-note">المفتاح بيتحفظ في المتصفح على الجهاز ده بس، وبيتبعت للسكريبت مع كل قراءة. مش بيتحط في الملف ولا بيتنشر مع الموقع.</div>
           <button class="adm-b adm-b2" data-act="refresh">تحديث الردود</button>
           <div class="adm-note" id="admLast"></div>
           <div id="admReplies"><div class="adm-note">اضغط «تحديث» عشان تجيب الردود.</div></div>
@@ -1319,20 +1316,26 @@ if(new URLSearchParams(location.search).has('demo')){
     if(!ts || isNaN(d.getTime())) return String(ts || '');
     try{ return d.toLocaleString('ar-EG', {dateStyle:'medium', timeStyle:'short'}); }catch(e){ return d.toISOString(); }
   }
-  const KEY_STORE = '3ashik_reply_key';
-  function getReplyKey(){ try{ return localStorage.getItem(KEY_STORE) || ''; }catch(e){ return ''; } }
-  function setReplyKey(k){ try{ if(k) localStorage.setItem(KEY_STORE, k); else localStorage.removeItem(KEY_STORE); }catch(e){} }
+  async function checkCode(code){
+    try{
+      const r = await fetch(CONFIG.endpointUrl, {method:'POST', cache:'no-store',
+        headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body: JSON.stringify({action:'list', key: code})});
+      const d = await r.json();
+      if(d && Array.isArray(d.replies)) return {ok:true};
+      return {ok:false, error: (d && d.error) || 'forbidden'};
+    }catch(e){ return {ok:false, error:'net'}; }
+  }
   async function loadReplies(){
     const box = $a('#admReplies'), badge = $a('#admCount');
     if(!CONFIG.endpointUrl){
       box.innerHTML = '<div class="adm-note">لسه محتاج تحط لينك الـ Web App في endpointUrl جوه الكود (نفس اللينك اللي في السكريبت).</div>';
       return;
     }
-    const kEl = $a('#admKey'); if(kEl && !kEl.value) kEl.value = getReplyKey();
-    const key = getReplyKey();
+    const key = adminCode;
     if(!key){
       badge.textContent = '0';
-      box.innerHTML = '<div class="adm-note">اكتب «مفتاح الردود» فوق واضغط «حفظ المفتاح على الجهاز ده» عشان الردود تظهر. المفتاح بيتحفظ على الجهاز ده بس.</div>';
+      box.innerHTML = '<div class="adm-note">اكتب كود اللوحة الأول عشان الردود تظهر.</div>';
       const l0 = $a('#admLast'); if(l0) l0.textContent = '';
       return;
     }
@@ -1346,7 +1349,12 @@ if(new URLSearchParams(location.search).has('demo')){
       if(d && d.error){
         if(d.error === 'forbidden'){
           badge.textContent = '0';
-          box.innerHTML = '<div class="adm-status on err">المفتاح غلط. راجع «مفتاح الردود» فوق واكتبه تاني.</div>';
+          box.innerHTML = '<div class="adm-status on err">الكود غلط. اقفل اللوحة وافتحها واكتبه تاني.</div>';
+          return;
+        }
+        if(d.error === 'locked'){
+          badge.textContent = '0';
+          box.innerHTML = '<div class="adm-status on err">محاولات غلط كتير. الردود مقفولة مؤقتًا، جرّب بعد ربع ساعة.</div>';
           return;
         }
         throw new Error(d.error);
@@ -1517,7 +1525,11 @@ if(new URLSearchParams(location.search).has('demo')){
     if(open) return;
     open = true;
     ov.classList.add('on');
-    const gateOk = unlocked || sessionStorage.getItem(ADM_KEY) === '1';
+    if(!adminCode){
+      try{ adminCode = sessionStorage.getItem(ADM_CODE_KEY) || ''; }catch(e){}
+      if(adminCode) window.__adminCode = adminCode;
+    }
+    const gateOk = unlocked || (!!adminCode && sessionStorage.getItem(ADM_KEY) === '1');
     $a('#admGate').style.display = gateOk ? 'none' : 'block';
     $a('#admBody').style.display = gateOk ? 'block' : 'none';
     if(gateOk){ unlocked = true; fillForm(); }
@@ -1542,17 +1554,31 @@ if(new URLSearchParams(location.search).has('demo')){
     if(act === 'close') closePanel();
     if(act === 'gate'){
       const v = ($a('#admCode').value || '').trim();
-      if(v === CODE){
-        unlocked = true;
-        try{ sessionStorage.setItem(ADM_KEY,'1'); }catch(e){}
-        $a('#admGate').style.display = 'none';
-        $a('#admBody').style.display = 'block';
-        fillForm();
-        say('أهلاً بيك. أي تغيير بيبان هنا على طول، و«انشر» بيوصّله لكل الزوار.', 'ok');
-      } else {
-        say('الكود غلط', 'err');
-        $a('#admCode').value = '';
-      }
+      if(!v){ say('اكتب الكود الأول', 'err'); return; }
+      const btn = $a('[data-act="gate"]');
+      if(btn) btn.disabled = true;
+      say('بنتأكد من الكود...');
+      checkCode(v).then(res=>{
+        if(btn) btn.disabled = false;
+        if(res.ok){
+          unlocked = true; adminCode = v;
+          window.__adminCode = v;
+          try{ sessionStorage.setItem(ADM_KEY,'1'); sessionStorage.setItem(ADM_CODE_KEY, v); }catch(e){}
+          $a('#admGate').style.display = 'none';
+          $a('#admBody').style.display = 'block';
+          fillForm();
+          say('أهلاً بيك. أي تغيير بيبان هنا على طول، و«انشر» بيوصّله لكل الزوار.', 'ok');
+          if($a('#admInbox') && $a('#admInbox').style.display !== 'none') loadReplies();
+        } else if(res.error === 'locked'){
+          say('محاولات غلط كتير. الكود مقفول مؤقتًا — جرّب بعد ربع ساعة.', 'err');
+          $a('#admCode').value = '';
+        } else if(res.error === 'net'){
+          say('مش عارف أتأكد من الكود دلوقتي (مشكلة اتصال). جرّب تاني.', 'err');
+        } else {
+          say('الكود غلط', 'err');
+          $a('#admCode').value = '';
+        }
+      });
     }
     if(act === 'save'){
       syncNames();
@@ -1564,12 +1590,6 @@ if(new URLSearchParams(location.search).has('demo')){
     }
     if(act === 'publish') publish();
     if(act === 'export') exportAll();
-    if(act === 'savekey'){
-      const v = ($a('#admKey').value || '').trim();
-      setReplyKey(v);
-      say(v ? 'اتحفظ المفتاح على الجهاز ده.' : 'اتمسح المفتاح من الجهاز ده.', v ? 'ok' : 'err');
-      loadReplies();
-    }
     if(act === 'refresh') loadReplies();
   });
   $a('#admFile').addEventListener('change', e=>{
