@@ -215,9 +215,9 @@ p.sub{font-family:Cairo,sans-serif;font-size:11px;color:rgba(255,255,255,.62);te
 .foot{text-align:center;padding:26px 18px 96px}
 .foot .brand{font-size:15px;letter-spacing:.4em;display:block}
 .foot .tag{margin-top:8px;font-family:Cairo,sans-serif;font-size:9px;letter-spacing:.06em;color:rgba(255,255,255,.6)}
-.foot .ig{display:inline-flex;align-items:center;gap:6px;margin-top:13px;border:1px solid rgba(255,255,255,.28);
-  border-radius:99px;padding:6px 14px;font-family:Cairo,sans-serif;font-size:9.5px;color:rgba(255,255,255,.85)}
-.foot .ig svg{width:11px;height:11px;fill:none;stroke:#fff;stroke-width:1.6}
+.foot .wa{display:inline-flex;align-items:center;gap:6px;margin-top:13px;border:1px solid rgba(255,255,255,.28);
+  border-radius:99px;padding:6px 14px;font-family:Cairo,sans-serif;font-size:9.5px;color:rgba(255,255,255,.85);text-decoration:none}
+.foot .wa svg{width:12px;height:12px;fill:#fff;stroke:none}
 .bbar{position:fixed;left:0;right:0;bottom:14px;z-index:40;display:flex;align-items:center;gap:9px;padding:0 16px;
   max-width:390px;margin:0 auto}
 .bsq{width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16);
@@ -465,7 +465,7 @@ p.sub{font-family:Cairo,sans-serif;font-size:11px;color:rgba(255,255,255,.62);te
   <div class="foot">
     <span class="brand logo"><span class="n">3</span>ASHIK</span>
     <div class="tag">خلي صدى اللحظة دي قريب منك</div>
-    <a class="ig" href="#" id="igLink"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="#fff" stroke="none"/></svg><span data-cfg="instagram">[الهاندل]</span></a>
+    <a class="wa" id="waLink" href="https://wa.me/201100984141" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm5.8 14.02c-.24.68-1.4 1.3-1.93 1.35-.53.05-1.02.24-3.45-.72-2.93-1.16-4.77-4.2-4.91-4.4-.14-.2-1.16-1.55-1.16-2.95 0-1.4.73-2.09.99-2.38.26-.29.56-.36.75-.36h.55c.18.01.41-.07.64.49.24.58.8 1.98.87 2.12.07.14.12.31.02.5-.1.19-.15.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.29-.12.57.17.29.75 1.24 1.61 2.01 1.11.99 2.04 1.3 2.33 1.44.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.64-.14.26.1 1.65.78 1.93.92.29.14.48.21.55.33.07.12.07.68-.17 1.36z"/></svg><span>واتساب</span></a>
   </div>
 
   <div class="bbar">
@@ -525,7 +525,6 @@ const CONFIG = {
   signature: "حسين",
   romanticLine: "[السطر الرومانسي تحت العداد]",
   closingLine: "[السطر الأخير]",
-  instagram: "[الهاندل]",
   siteUrl: "[لينك الموقع]",
   whatsapp: "201100984141",           // ← رقم الرد بصيغة دولية بدون +
   replyMessage: "وصلني الهدية",      // ← الرسالة الجاهزة اللي بتتبعتله لما تدوس «ابعت ردك»
