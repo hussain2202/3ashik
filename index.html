@@ -204,10 +204,12 @@ p.sub{font-family:Cairo,sans-serif;font-size:11px;color:rgba(255,255,255,.62);te
 #replyText:focus{border-color:rgba(255,140,180,.7);background:rgba(255,255,255,.1)}
 #replyText::placeholder{color:rgba(255,255,255,.38)}
 .replyrow{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:2px}
-.replydone{display:none;margin:14px auto 0;padding:9px 15px;border-radius:99px;background:rgba(80,220,140,.14);
-  border:1px solid rgba(120,240,170,.35);color:#c9f7d9;font-family:Cairo,sans-serif;font-size:12px;
-  align-items:center;gap:8px;width:fit-content;max-width:94%;line-height:1.5}
-.replydone.on{display:flex}
+.replydone{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:70;
+  padding:11px 16px;border-radius:18px;background:rgba(18,44,28,.92);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  border:1px solid rgba(120,240,170,.45);color:#d6fbe4;font-family:Cairo,sans-serif;font-size:12.5px;
+  align-items:center;gap:9px;width:fit-content;max-width:88%;line-height:1.55;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.replydone.on{display:flex;animation:rdIn .22s ease}
+@keyframes rdIn{from{opacity:0;transform:translateX(-50%) translateY(8px)}to{opacity:1;transform:translateX(-50%)}}
 .replydone .tick{width:17px;height:17px;border-radius:50%;background:#3ecf7e;color:#04220f;display:grid;place-items:center;
   font-size:11px;font-weight:700;flex:0 0 auto}
 
@@ -931,11 +933,19 @@ $('#envClose').addEventListener('click', closeEnvelope);
     return 'https://api.whatsapp.com/send/?phone=' + CONFIG.whatsapp + '&text=' + msg;
   }
   function showWa(){ waBtn.href = waHref(); waBtn.style.display = ''; }
-  function say(txt){ doneTxt.textContent = txt; done.classList.add('on'); }
+  let sayTimer = null;
+  function say(txt){
+    doneTxt.textContent = txt;
+    done.classList.add('on');
+    clearTimeout(sayTimer);
+    if(!/بيبعت/.test(txt)) sayTimer = setTimeout(()=>done.classList.remove('on'), 9000);
+  }
   send.addEventListener('click', async ()=>{
     const text = (ta.value || '').trim();
     if(!text){ say('اكتبي ردك الأول'); ta.focus(); return; }
     send.disabled = true;
+    const label = send.textContent;
+    send.textContent = 'بيبعت...';
     say('بيبعت...');
     try{
       if(!CONFIG.endpointUrl) throw new Error('endpoint');
@@ -962,6 +972,7 @@ $('#envClose').addEventListener('click', closeEnvelope);
       say('الرد مابعتش (' + (e.message === 'endpoint' ? 'اللينك مش متظبط' : 'مشكلة في الاتصال') + ') — تقدري تبعتيها على واتساب');
     }finally{
       send.disabled = false;
+      send.textContent = label;
       showWa();
     }
   });
