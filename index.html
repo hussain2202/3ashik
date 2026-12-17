@@ -223,7 +223,8 @@ p.sub{font-family:Cairo,sans-serif;font-size:11px;color:rgba(255,255,255,.62);te
 .bbar{position:fixed;left:0;right:0;bottom:14px;z-index:40;display:flex;align-items:center;gap:9px;padding:0 16px;
   max-width:390px;margin:0 auto}
 .bsq{width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16);
-  display:grid;place-items:center;flex:0 0 auto}
+  display:grid;place-items:center;flex:0 0 auto;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bsq:active{background:rgba(255,255,255,.24)}
 .bsq svg{width:13px;height:13px;fill:none;stroke:#fff;stroke-width:1.5}
 .bpill{flex:1;display:flex;align-items:center;gap:7px;justify-content:center;height:30px;border-radius:99px;
   background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.16);
@@ -471,7 +472,7 @@ p.sub{font-family:Cairo,sans-serif;font-size:11px;color:rgba(255,255,255,.62);te
   </div>
 
   <div class="bbar">
-    <span class="bsq"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></span>
+    <button class="bsq" id="bsqBtn" type="button" aria-label="لوحة التحكم"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button>
     <span class="bpill"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14 0 18M12 3c-3 3.5-3 14 0 18"/></svg><span data-cfg="siteUrl">[لينك الموقع]</span></span>
     <span class="bchev"><svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg></span>
   </div>
@@ -1527,6 +1528,8 @@ if(new URLSearchParams(location.search).has('demo')){
     el.addEventListener('pointerdown', ()=>{ t = setTimeout(()=>{ t = null; openPanel(); }, 900); });
     ['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev, ()=>{ if(t){ clearTimeout(t); t = null; } }));
   });
+  const bsqBtn = document.getElementById('bsqBtn');
+  if(bsqBtn) bsqBtn.addEventListener('click', (e)=>{ e.preventDefault(); openPanel(); });
   if(qs.has('admin') || qs.has('preview')){
     const go = ()=>{ if(window.__ready) openPanel(); else setTimeout(go, 120); };
     setTimeout(go, 300);
