@@ -956,7 +956,8 @@ $('#envClose').addEventListener('click', closeEnvelope);
         }catch(e){}
       }
       if(!sent) throw new Error(failure || 'fail');
-      say('ردك وصل ✓ — اتبعت لصاحب الموقع');
+      const shown = text.length > 40 ? text.slice(0,40) + '…' : text;
+      say('ردك وصل ✓ — اتبعت لصاحب الموقع: «' + shown + '»');
     }catch(e){
       say('الرد مابعتش (' + (e.message === 'endpoint' ? 'اللينك مش متظبط' : 'مشكلة في الاتصال') + ') — تقدري تبعتيها على واتساب');
     }finally{
@@ -1174,6 +1175,7 @@ if(new URLSearchParams(location.search).has('demo')){
         <div class="adm-sec">
           <div class="adm-h">الردود الواصلة</div>
           <button class="adm-b adm-b2" data-act="refresh">تحديث الردود</button>
+          <div class="adm-note" id="admLast"></div>
           <div id="admReplies"><div class="adm-note">اضغط «تحديث» عشان تجيب الردود.</div></div>
         </div>
       </div>
@@ -1276,6 +1278,11 @@ if(new URLSearchParams(location.search).has('demo')){
       const d = await r.json();
       const list = Array.isArray(d) ? d : (d.replies || []);
       badge.textContent = list.length;
+      const last = $a('#admLast');
+      if(last){
+        const now = new Date();
+        last.textContent = 'آخر تحديث ' + now.toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'}) + ' — بيتحدث لوحده كل ١٥ ثانية';
+      }
       if(!list.length){ box.innerHTML = '<div class="adm-note">مفيش ردود لسه.</div>'; return; }
       list.sort((a,b)=> new Date(b.ts || 0) - new Date(a.ts || 0));
       box.innerHTML = '';
@@ -1289,11 +1296,17 @@ if(new URLSearchParams(location.search).has('demo')){
       box.innerHTML = '<div class="adm-status on err">مقدرتش أجيب الردود: ' + esc(e.message || e) + '</div>';
     }
   }
+  let inboxTimer = null;
+  function stopInboxTimer(){ if(inboxTimer){ clearInterval(inboxTimer); inboxTimer = null; } }
   function showTab(name){
     $a('#admEdit').style.display = name === 'edit' ? 'block' : 'none';
     $a('#admInbox').style.display = name === 'inbox' ? 'block' : 'none';
     ov.querySelectorAll('.adm-tab').forEach(t=>t.classList.toggle('on', t.dataset.tab === name));
-    if(name === 'inbox') loadReplies();
+    stopInboxTimer();
+    if(name === 'inbox'){
+      loadReplies();
+      inboxTimer = setInterval(loadReplies, 15000);
+    }
   }
 
   /* ---------- images ---------- */
@@ -1435,7 +1448,7 @@ if(new URLSearchParams(location.search).has('demo')){
     if(gateOk){ unlocked = true; fillForm(); }
     else setTimeout(()=>{ const c = $a('#admCode'); if(c) c.focus(); }, 120);
   }
-  function closePanel(){ open = false; ov.classList.remove('on'); }
+  function closePanel(){ open = false; ov.classList.remove('on'); stopInboxTimer(); }
 
   /* ---------- events ---------- */
   ov.addEventListener('click', e=>{
