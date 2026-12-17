@@ -1,0 +1,33 @@
+{
+  "v": 1,
+  "updatedAt": "2026-12-17T00:12:00.000Z",
+  "herName": "آلاء",
+  "myName": "حسين",
+  "photos": [
+    {
+      "src": "p1.webp",
+      "caption": ""
+    },
+    {
+      "src": "p2.webp",
+      "caption": ""
+    },
+    {
+      "src": "p3.webp",
+      "caption": ""
+    },
+    {
+      "src": "p4.webp",
+      "caption": ""
+    },
+    {
+      "src": "p5.webp",
+      "caption": ""
+    },
+    {
+      "src": "p6.webp",
+      "caption": ""
+    }
+  ],
+  "replyMessage": "وصلني الهدية"
+}
