@@ -673,13 +673,16 @@ if(voiceReady){ audio.src = VOICE_SRC; }
 else { $('#again').disabled = true; $('#vtime').textContent = '0:00'; }
 
 function fmt(s){ const m=Math.floor(s/60), r=Math.floor(s%60); return m+':'+String(r).padStart(2,'0'); }
-function setPlaying(on){
-  playing = on && voiceReady;
+const VOICE_PAUSE_ICON = '<svg viewBox="0 0 24 24"><rect x="7" y="5" width="3.6" height="14"/><rect x="14" y="5" width="3.6" height="14"/></svg>';
+const VOICE_PLAY_ICON = '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>';
+function paintVoice(){
   wave.classList.toggle('on', playing);
-  $('#vplay').innerHTML = playing
-    ? '<svg viewBox="0 0 24 24"><rect x="7" y="5" width="3.6" height="14"/><rect x="14" y="5" width="3.6" height="14"/></svg>'
-    : '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>';
-  if(playing){ audio.play().catch(()=>{}); } else { audio.pause(); }
+  $('#vplay').classList.toggle('on', playing);
+  $('#vplay').innerHTML = playing ? VOICE_PAUSE_ICON : VOICE_PLAY_ICON;
+}
+function setPlaying(on){
+  if(!voiceReady) return;
+  if(on){ audio.play().catch(()=>{}); } else { audio.pause(); }
 }
 $('#vplay').addEventListener('click', ()=>{ if(!voiceReady) return; setPlaying(!playing); });
 $('#again').addEventListener('click', ()=>{ if(!voiceReady) return; audio.currentTime=0; setPlaying(true); });
@@ -696,8 +699,8 @@ audio.addEventListener('durationchange', ()=>{
   if(isFinite(audio.duration) && audio.duration > 0){ voiceDur = audio.duration; updVoice(); }
 });
 audio.addEventListener('timeupdate', updVoice);
-audio.addEventListener('play', ()=>{ $('#vplay').classList.add('on'); });
-audio.addEventListener('pause', ()=>{ $('#vplay').classList.remove('on'); });
+audio.addEventListener('play', ()=>{ playing = true; paintVoice(); });
+audio.addEventListener('pause', ()=>{ playing = false; paintVoice(); });
 audio.addEventListener('ended', ()=>{ setPlaying(false); audio.currentTime = 0; updVoice(); });
 audio.addEventListener('error', ()=>{
   if(!VOICE_SRC) return;
@@ -712,6 +715,7 @@ function startVoice(){
   if(!voiceReady || !audio.paused) return;
   const pr = audio.play();
   if(pr && pr.catch) pr.catch(()=>armVoiceFallback());
+  if(pr && pr.then) pr.then(()=>{ playing = true; paintVoice(); }).catch(()=>{});
 }
 function armVoiceFallback(){
   if(voiceFallbackArmed) return;
