@@ -992,12 +992,18 @@ $('#envClose').addEventListener('click', closeEnvelope);
         if(!sent) failure = 'http ' + r.status;
       }catch(e){ failure = (e && e.message) || 'network'; }
       if(!sent){
-        // لو المتصفح منع قراءة الرد، نتأكد إن الرد وصل فعلًا
+        // لو المتصفح منع قراءة الرد، نتأكد إن الرد وصل فعلًا (بمفتاح الردود لو محفوظ على الجهاز ده)
         try{
-          const g = await fetch(CONFIG.endpointUrl + (CONFIG.endpointUrl.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now(), {cache:'no-store'});
-          const d = await g.json();
-          const list = Array.isArray(d) ? d : (d.replies || []);
-          sent = list.some(it => String(it.text || '').trim() === text);
+          let kk = '';
+          try{ kk = localStorage.getItem('3ashik_reply_key') || ''; }catch(e){}
+          if(kk){
+            const g = await fetch(CONFIG.endpointUrl, {method:'POST', cache:'no-store',
+              headers:{'Content-Type':'text/plain;charset=utf-8'},
+              body: JSON.stringify({action:'list', key:kk})});
+            const d = await g.json();
+            const list = Array.isArray(d) ? d : (d.replies || []);
+            sent = list.some(it => String(it.text || '').trim() === text);
+          }
         }catch(e){}
       }
       if(!sent) throw new Error(failure || 'fail');
