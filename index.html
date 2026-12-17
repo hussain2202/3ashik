@@ -699,7 +699,13 @@ audio.addEventListener('durationchange', ()=>{
   if(isFinite(audio.duration) && audio.duration > 0){ voiceDur = audio.duration; updVoice(); }
 });
 audio.addEventListener('timeupdate', updVoice);
-audio.addEventListener('play', ()=>{ playing = true; paintVoice(); });
+audio.addEventListener('play', ()=>{
+  playing = true; paintVoice();
+  if(window.__stopSong) window.__stopSong();
+});
+window.__stopVoice = function(){
+  try{ audio.pause(); audio.currentTime = 0; updVoice(); }catch(e){}
+};
 audio.addEventListener('pause', ()=>{ playing = false; paintVoice(); });
 audio.addEventListener('ended', ()=>{ setPlaying(false); audio.currentTime = 0; updVoice(); });
 audio.addEventListener('error', ()=>{
@@ -895,7 +901,11 @@ function setSongPlaying(on){
   el.classList.toggle('playing', on);
   el.innerHTML = on ? PAUSE_GLYPH : PLAY_GLYPH;
 }
-songAudio.addEventListener('play', ()=>setSongPlaying(true));
+songAudio.addEventListener('play', ()=>{
+  setSongPlaying(true);
+  if(window.__stopVoice) window.__stopVoice();
+});
+window.__stopSong = function(){ try{ if(!songAudio.paused) songAudio.pause(); }catch(e){} };
 songAudio.addEventListener('pause', ()=>setSongPlaying(false));
 let songUserPaused = false;
 function armSongFallback(){
