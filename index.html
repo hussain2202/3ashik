@@ -1220,6 +1220,9 @@ if(new URLSearchParams(location.search).has('demo')){
       <div id="admInbox" style="display:none">
         <div class="adm-sec">
           <div class="adm-h">الردود الواصلة</div>
+          <label class="adm-l">مفتاح الردود<input id="admKey" type="password" autocomplete="off" placeholder="الصق المفتاح هنا"></label>
+          <button class="adm-b adm-b2" data-act="savekey">حفظ المفتاح على الجهاز ده</button>
+          <div class="adm-note">المفتاح بيتحفظ في المتصفح على الجهاز ده بس، وبيتبعت للسكريبت مع كل قراءة. مش بيتحط في الملف ولا بيتنشر مع الموقع.</div>
           <button class="adm-b adm-b2" data-act="refresh">تحديث الردود</button>
           <div class="adm-note" id="admLast"></div>
           <div id="admReplies"><div class="adm-note">اضغط «تحديث» عشان تجيب الردود.</div></div>
@@ -1310,18 +1313,38 @@ if(new URLSearchParams(location.search).has('demo')){
     if(!ts || isNaN(d.getTime())) return String(ts || '');
     try{ return d.toLocaleString('ar-EG', {dateStyle:'medium', timeStyle:'short'}); }catch(e){ return d.toISOString(); }
   }
+  const KEY_STORE = '3ashik_reply_key';
+  function getReplyKey(){ try{ return localStorage.getItem(KEY_STORE) || ''; }catch(e){ return ''; } }
+  function setReplyKey(k){ try{ if(k) localStorage.setItem(KEY_STORE, k); else localStorage.removeItem(KEY_STORE); }catch(e){} }
   async function loadReplies(){
     const box = $a('#admReplies'), badge = $a('#admCount');
     if(!CONFIG.endpointUrl){
       box.innerHTML = '<div class="adm-note">لسه محتاج تحط لينك الـ Web App في endpointUrl جوه الكود (نفس اللينك اللي في السكريبت).</div>';
       return;
     }
+    const kEl = $a('#admKey'); if(kEl && !kEl.value) kEl.value = getReplyKey();
+    const key = getReplyKey();
+    if(!key){
+      badge.textContent = '0';
+      box.innerHTML = '<div class="adm-note">اكتب «مفتاح الردود» فوق واضغط «حفظ المفتاح على الجهاز ده» عشان الردود تظهر. المفتاح بيتحفظ على الجهاز ده بس.</div>';
+      const l0 = $a('#admLast'); if(l0) l0.textContent = '';
+      return;
+    }
     box.innerHTML = '<div class="adm-note">بيجيب الردود...</div>';
     try{
-      const url = CONFIG.endpointUrl + (CONFIG.endpointUrl.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
-      const r = await fetch(url, {cache:'no-store'});
+      const r = await fetch(CONFIG.endpointUrl, {method:'POST', cache:'no-store',
+        headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body: JSON.stringify({action:'list', key:key})});
       if(!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
+      if(d && d.error){
+        if(d.error === 'forbidden'){
+          badge.textContent = '0';
+          box.innerHTML = '<div class="adm-status on err">المفتاح غلط. راجع «مفتاح الردود» فوق واكتبه تاني.</div>';
+          return;
+        }
+        throw new Error(d.error);
+      }
       const list = Array.isArray(d) ? d : (d.replies || []);
       badge.textContent = list.length;
       const last = $a('#admLast');
@@ -1535,6 +1558,12 @@ if(new URLSearchParams(location.search).has('demo')){
     }
     if(act === 'publish') publish();
     if(act === 'export') exportAll();
+    if(act === 'savekey'){
+      const v = ($a('#admKey').value || '').trim();
+      setReplyKey(v);
+      say(v ? 'اتحفظ المفتاح على الجهاز ده.' : 'اتمسح المفتاح من الجهاز ده.', v ? 'ok' : 'err');
+      loadReplies();
+    }
     if(act === 'refresh') loadReplies();
   });
   $a('#admFile').addEventListener('change', e=>{
