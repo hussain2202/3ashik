@@ -644,6 +644,7 @@ function doUnlock(){
   $('#lock').classList.add('hide');
   document.body.classList.remove('locked');
   setTimeout(()=>{ $('#lock').style.display='none'; }, 600);
+  setTimeout(startVoice, 420);
 }
 $('#pad').addEventListener('click', e=>{
   const k = e.target.closest('.key'); if(!k) return;
@@ -704,6 +705,25 @@ audio.addEventListener('error', ()=>{
   $('#vtime').textContent = '0:00';
   $('#vplay').style.opacity = .45;
 });
+
+/* الفويس نوت بيشتغل لوحده أول ما الكارت يظهر — ولو المتصفح رفض، أول لمسة تشغله */
+let voiceFallbackArmed = false;
+function startVoice(){
+  if(!voiceReady || !audio.paused) return;
+  const pr = audio.play();
+  if(pr && pr.catch) pr.catch(()=>armVoiceFallback());
+}
+function armVoiceFallback(){
+  if(voiceFallbackArmed) return;
+  voiceFallbackArmed = true;
+  const evs = ['pointerdown','touchstart','wheel','scroll','keydown'];
+  const fire = ()=>{
+    evs.forEach(e=>window.removeEventListener(e, fire, true));
+    voiceFallbackArmed = false;
+    startVoice();
+  };
+  evs.forEach(e=>window.addEventListener(e, fire, {capture:true, passive:true}));
+}
 
 /* drag my heart to hers */
 const heartMe = $('#heartMe'), ecgPath = $('#ecgPath');
